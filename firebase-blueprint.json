@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "areas_of_work": { 
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["name", "email", "role"]
+    },
+    "Objective": {
+      "title": "Objective",
+      "description": "A daily objective for a user",
+      "type": "object",
+      "properties": {
+        "user_id": { "type": "string" },
+        "title": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "is_completed": { "type": "boolean" }
+      },
+      "required": ["user_id", "title", "date", "is_completed"]
+    },
+    "DailyMessage": {
+      "title": "DailyMessage",
+      "description": "An inspirational message sent by the coach",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "message_content": { "type": "string" },
+        "author_id": { "type": "string" }
+      },
+      "required": ["date", "message_content", "author_id"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "A scheduled event (circle, workshop, 1-on-1)",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "time": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["all", "group", "user"] },
+        "targetId": { "type": "string" }
+      },
+      "required": ["title", "description", "date", "time", "targetType"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "objectives/{objectiveId}": {
+      "schema": "Objective",
+      "description": "User objectives"
+    },
+    "daily_messages/{messageId}": {
+      "schema": "DailyMessage",
+      "description": "Global or group messages"
+    },
+    "events/{eventId}": {
+      "schema": "Event",
+      "description": "Scheduled events"
+    }
+  }
+}

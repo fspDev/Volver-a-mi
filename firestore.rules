@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'di.francopereyra@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && getUserData().role == 'admin')
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Collections ---
+
+    match /test/connection {
+      allow read: if true;
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin(); // Only admins can list all users
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                      (incoming().role == 'user' || (incoming().role == 'admin' && request.auth.token.email == 'di.francopereyra@gmail.com')) &&
+                      incoming().keys().hasAll(['name', 'email', 'role']) &&
+                      incoming().name is string && incoming().name.size() <= 100 &&
+                      incoming().email == request.auth.token.email;
+      allow update: if isOwner(userId) &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'avatar_seed', 'areas_of_work', 'bio', 'fcm_token']) &&
+                      incoming().name is string && incoming().name.size() <= 100 &&
+                      (incoming().areas_of_work is list || !('areas_of_work' in incoming()));
+      allow update: if isAdmin();
+    }
+
+    match /objectives/{objectiveId} {
+      function isValidObjective(data) {
+        return data.user_id is string && isValidId(data.user_id) &&
+               data.title is string && data.title.size() <= 500 &&
+               data.date is string &&
+               data.is_completed is bool;
+      }
+
+      allow read: if isSignedIn() && (isOwner(existing().user_id) || isAdmin());
+      allow list: if isSignedIn() && (isOwner(resource.data.user_id) || isAdmin());
+      allow create: if isSignedIn() && isValidId(objectiveId) && isValidObjective(incoming()) && (isOwner(incoming().user_id) || isAdmin());
+      allow update: if isSignedIn() && isValidObjective(incoming()) && (isOwner(existing().user_id) || isAdmin()) &&
+                      incoming().user_id == existing().user_id;
+      allow delete: if isSignedIn() && (isOwner(existing().user_id) || isAdmin());
+    }
+
+    match /daily_messages/{messageId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /global_objectives/{objId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+                      request.resource.data.title is string &&
+                      request.resource.data.title.size() <= 500 &&
+                      request.resource.data.date is string &&
+                      request.resource.data.author_id is string;
+      allow delete: if isAdmin();
+    }
+
+    match /events/{eventId} {
+      function isValidEvent(data) {
+        return data.title is string && data.title.size() <= 200 &&
+               data.description is string && data.description.size() <= 2000 &&
+               data.date is string &&
+               data.time is string &&
+               data.targetType in ['all', 'group', 'user'];
+      }
+
+      allow list: if isSignedIn() && (
+        resource.data.targetType == 'all' ||
+        (resource.data.targetType == 'user' && resource.data.targetId == request.auth.uid) ||
+        (resource.data.targetType == 'group' && resource.data.targetId in getUserData().areas_of_work) ||
+        isAdmin()
+      );
+      
+      allow get: if isSignedIn();
+      allow write: if isAdmin() && isValidEvent(incoming());
+    }
+  }
+}

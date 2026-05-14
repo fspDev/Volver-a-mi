@@ -1,0 +1,36 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&family=Montserrat:wght@100..900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", serif;
+  --font-sans: "Montserrat", sans-serif;
+
+  --color-sage: #889E81;
+  --color-sand: #FDFBF7;
+  --color-tan: #D4A373;
+  --color-cream: #FDFBF7;
+  --color-earth: #4A443F;
+  --color-muted: #A8A29E;
+  --color-border: #EDE7DE;
+  --color-card-bg: #F9F4F0;
+}
+
+@layer base {
+  body {
+    @apply bg-cream text-earth font-sans;
+  }
+  h1, h2, h3, .poetic {
+    @apply font-serif;
+  }
+}
+
+.zen-shadow {
+  @apply shadow-sm;
+}
+
+.mobile-viewport {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  @apply bg-cream relative overflow-x-hidden border-x border-border/50;
+}
